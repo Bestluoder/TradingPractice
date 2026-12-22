@@ -1,126 +1,82 @@
 # TradingPractice
 
-以 C#、WPF 與 MVVM 建立的交易程式面試練習專案：在記憶體中建立、送出與取消委託，支援執行期間多語系切換及離線模擬行情。
+![.NET Framework 4.8](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4) ![WPF / MVVM](https://img.shields.io/badge/WPF-MVVM-2563EB) ![Tests](https://img.shields.io/badge/Tests-206%20passing-16A34A) ![Build](https://img.shields.io/badge/Build-0%20warnings-16A34A) ![Localization](https://img.shields.io/badge/Localization-zh--TW%20%7C%20en--US%20%7C%20ja--JP-7C3AED)
 
-## English Summary
+以 C#、.NET Framework 4.8 與 Windows Presentation Foundation（WPF，Windows 桌面介面框架）實作的離線交易練習程式。介面採 Model–View–ViewModel（MVVM，分離資料、畫面與互動狀態）設計。專案也記錄測試先行、完整驗證、唯讀審查與人工驗收的 AI Agent 協作過程。
 
-TradingPractice is a .NET Framework 4.8 WPF learning project for practicing trading application design and AI-assisted software development. It supports in-memory order entry and validation, explicit Pending-to-Submitted or Pending-to-Cancelled transitions, runtime English/Traditional Chinese/Japanese localization, and clearly labelled offline simulated market quotes. It does not connect to a broker, exchange, or live market-data service.
+## 實際畫面 · Real WPF UI
 
-## 專案目的
+以下畫面由編譯後的 `MainWindow` 與真正的 `MainWindowViewModel`，載入隨附的 `partial-fill-cancel.csv` 後擷取。AAPL 委託為 10 股、成交 4 股、取消 6 股；右側是固定教學引導面板。
 
-- 作為第一個以 AI Agent 協作開發的 C#／WPF 練習專案，練習把需求、產品規則與授權界線寫清楚後再實作。
-- 準備交易程式開發面試，聚焦 C#、WPF、MVVM、命令、狀態轉換、測試與 Git 工作流程。
-- 透過 RED／GREEN、完整驗證及獨立 Reviewer，保留可解釋、可重現的開發證據。
+![繁體中文互動教學與離線重播完成畫面](docs/assets/demo-zh-tutorial.png)
 
-## 已完成功能
+執行期間切換語言，保留同一筆委託、教學進度與重播結果：
 
-- 建立委託：輸入 Symbol、Price、Quantity 與 Side，成功後建立 `Pending` 訂單並加入記憶體中的清單。
-- 輸入驗證：依 Symbol → Price → Quantity → Side 的順序，一次回傳第一個錯誤；價格及數量必須為正數。
-- 訂單操作：選取 `Pending` 訂單後，可用 **Send Selected** 轉為 `Submitted`，或用 **Cancel Selected** 轉為 `Cancelled`。
-- 即時畫面通知：DataGrid 會在訂單狀態實際改變後立即更新；命令可執行狀態也會重新判斷。
-- 執行期間語言切換：支援 English（`en-US`）、繁體中文（`zh-TW`）與日本語（`ja-JP`），不需重新啟動程式。
-- 離線模擬行情：顯示 2330、2317、2454 三筆固定商品，提供 **Start Simulation**／**Stop Simulation**；每秒更新原有行情物件，並明確標示為模擬資料。
-
-## 技術與 Solution 結構
-
-| 項目 | 使用技術 |
+| English · en-US | 日本語 · ja-JP |
 |---|---|
-| 語言與 UI | C#、WPF |
-| 執行環境 | .NET Framework 4.8 |
-| 架構 | MVVM |
-| 測試 | MSTest 2.1.2 |
-| 開發與版本控制 | Visual Studio 2019、Git |
+| ![English UI with preserved replay state](docs/assets/demo-i18n-en.png) | ![Japanese UI with preserved replay state](docs/assets/demo-i18n-ja.png) |
 
-Solution 包含三個 project：
+## 已實作功能
 
-- `TradingPractice.Core`：Order、MarketQuote、驗證規則與離線行情計算，不參考 WPF。
-- `TradingPractice.Wpf`：MainWindow、MainWindowViewModel、Binding、Command、多語系與 DispatcherTimer 協調；參考 Core。
-- `TradingPractice.Tests`：測試 Core 與 WPF ViewModel／localization；參考 Core 與 Wpf。
+- **委託輸入與驗證**：檢查商品代碼、價格、數量與買賣方向；委託清單顯示狀態、原始量、累計成交量、取消量及待成交量。
+- **離線重播整合**：使用隨附 CSV 行情與 MarketReplayLab 離線環境，執行載入、開始、推進、成交回報及取消流程。固定範例呈現 **10 → 成交 4 → 取消 6**，有效剩餘量為 0。
+- **三種互動教學情境**：有效草稿、送出委託、部分成交後取消。右側引導區顯示目標、進度、結果、錯誤與下一步；固定練習會自動載入樣本並推進行情。
+- **完整練習重啟與隔離**：重新練習會重設該次交易與教學狀態，舊回報及佇列通知不能污染新一輪；完成後可選擇下一情境開始。
+- **執行期間三語切換**：繁體中文 `zh-TW`、英文 `en-US`、日文 `ja-JP`；切換時保留現有委託、重播與教學狀態。
+- **明確的離線邊界**：行情與交易皆為模擬，不連接券商、交易所或即時行情服務。
 
-更完整的責任與資料流請參考 [架構說明](docs/ARCHITECTURE.md)，Demo 與面試回答請參考 [面試指南](docs/INTERVIEW_GUIDE.md)。
+## 架構與資料流
 
-## 使用 Visual Studio 2019
+```mermaid
+flowchart LR
+    S[Samples<br/>partial-fill-cancel.csv] --> I[MarketReplayLab Integration<br/>離線行情與交易環境]
+    I --> V[TradingPractice.Wpf<br/>MainWindowViewModel]
+    C[TradingPractice.Core<br/>模型・委託驗證・教學規則] <--> V
+    V --> UI[MainWindow<br/>WPF Binding / Commands]
+    UI --> V
+    V --> I
+    T[TradingPractice.Tests<br/>MSTest] --> C
+    T --> V
+```
 
-前置需求：Visual Studio 2019 與 .NET Framework 4.8 開發工具。Repository 不提交 `packages/` 目錄，因此 fresh clone 必須先還原 NuGet packages。
+`Core` 不參考 WPF；`Wpf` 負責 Binding、命令與畫面狀態；`Tests` 驗證核心規則及 ViewModel 行為。Solution 以 Visual Studio 2019、C#、.NET Framework 4.8 與 MSTest 2.1.2 建置。
 
-1. 以 Visual Studio 2019 開啟 `TradingPractice.sln`。
-2. 在 Solution Explorer 對 Solution 按右鍵，選擇 **Restore NuGet Packages**，確認 MSTest framework 與 adapter 已還原。
-3. 將 `TradingPractice.Wpf` 設為 Startup Project。
-4. 選擇 `Debug`／`Any CPU`，執行 **Build Solution**。
-5. 按 `F5` 啟動 WPF 應用程式。
+## AI Agent 協作工程流程
 
-## 完整驗證
+```mermaid
+flowchart LR
+    A[Goal & Guardrails<br/>目標、範圍、限制] --> B[RED Test<br/>先確認失敗原因]
+    B --> C[Minimal GREEN<br/>最小實作]
+    C --> D[verify.cmd<br/>完整 Build + Tests]
+    D --> E[Read-Only Reviewer<br/>唯讀檢查 diff]
+    E --> F[Human Acceptance<br/>人工驗收]
+```
 
-在 repository 根目錄執行：
+這是功能開發時採用的測試驅動開發（TDD）流程；文件與展示素材任務依 Type D 執行完整驗證與差異檢查。Agent 依任務護欄限制可改檔案與 Git 操作，Reviewer 只讀取與檢查，最後由人決定是否接受。
+
+### 開發演進
+
+以下里程碑依 [學習紀錄](docs/LEARNING_LOG.md) 的當時驗證結果整理；測試數是各階段的總數。
+
+| 階段 | 主要成果 | 當時測試 |
+|---|---|---:|
+| 初始 Validator | 基本委託驗證與測試流程 | 4 / 4 |
+| 桌面 MVP | 委託輸入、清單、模擬行情與多語介面 | 66 / 66 |
+| 離線練習 | CSV 重播、部分成交、互動教學、完整重啟 | 148 / 148 |
+| 目前版本 | 固定情境練習、狀態隔離與更多 UI／生命週期回歸測試 | 206 / 206 |
+
+## 建置與驗證
+
+在 Windows 安裝 Visual Studio 2019 Professional 與 .NET Framework 4.8 後，還原 Solution 的 NuGet 套件，於專案根目錄執行：
 
 ```bat
 verify.cmd
 ```
 
-`verify.cmd` 使用 Visual Studio 2019 Professional 的 MSBuild 先建置 `Debug`／`Any CPU` Solution，成功後再用 VSTest 執行 MSTest。它不負責還原 NuGet packages；fresh clone 應先完成上述還原步驟，否則缺少 test adapter 時會安全失敗。最後一次可信結果：
+`verify.cmd` 使用 MSBuild 建置 `Debug | Any CPU` 完整 Solution，成功後由 VSTest 執行 MSTest。實跑結果：**BUILD PASS、0 warnings、0 errors、206 / 206 Tests PASS、FINAL PASS、exit code 0**。
 
-- BUILD PASS
-- 0 warnings、0 errors
-- 66/66 Tests PASS
-- FINAL PASS，process exit code 0
+也可在 Visual Studio 2019 開啟 `TradingPractice.sln`，將 `TradingPractice.Wpf` 設為啟動專案後執行。更多設計背景見 [架構文件](docs/ARCHITECTURE.md) 與 [面試導覽](docs/INTERVIEW_GUIDE.md)。
 
-此外，執行期間三語切換與模擬行情的主要 GUI 流程已由人工操作確認 PASS。
+## English Summary
 
-## 操作流程
-
-1. 輸入 Symbol、Price、Quantity，並選擇 Buy 或 Sell。
-2. 按 **Submit Order** 建立 `Pending` 訂單；輸入無效時查看第一個驗證訊息。
-3. 在訂單 DataGrid 選取 `Pending` 訂單，再按 **Send Selected** 或 **Cancel Selected**。
-4. 在 Simulated Market 區域按 **Start Simulation** 開始每秒更新，按 **Stop Simulation** 停止。
-5. 使用右上角語言選單切換 English、繁體中文或日本語；目前資料與狀態會保留。
-
-## 訂單狀態轉換
-
-第一版只實作兩條由 `Pending` 出發的狀態轉換。`PartiallyFilled`、`Filled`、`Rejected` 已有 enum 值，但沒有對應的轉換流程。
-
-```mermaid
-stateDiagram-v2
-    [*] --> Pending: 建立委託
-    Pending --> Submitted: Send Selected / TrySubmit()
-    Pending --> Cancelled: Cancel Selected / TryCancel()
-```
-
-## 模擬行情資料流
-
-```mermaid
-flowchart LR
-    Start[Start Simulation] --> Timer[DispatcherTimer 每秒 tick]
-    Timer --> VM[MainWindowViewModel]
-    VM --> Service[SimulatedMarketDataService]
-    Service --> Quote[更新既有 MarketQuote]
-    Quote --> Notify[PropertyChanged]
-    Notify --> Grid[Market DataGrid]
-    Stop[Stop Simulation] -. 停止 tick .-> Timer
-```
-
-模擬價格以每次不超過前一價格正負 0.5% 的小幅變動產生；Change 與 ChangePercent 都相對該次模擬的初始價格。這些數值不是市場報價或投資建議。
-
-## AI Agent 協作方式
-
-1. 人類定義 Goal、產品規則、Non-goals、Expected Files 與 Git／安全界線。
-2. Agent 在獨立 branch 依任務類型工作：新增行為使用真實 RED 測試，實作最小修正後取得 GREEN。
-3. 執行相關測試、`verify.cmd` 與 `git diff --check`，再由唯讀 Reviewer 檢查完整 diff。
-4. 人類確認結果後才建立或合併 commit；合併採用可追蹤的 fast-forward 流程，不自動 push。
-
-AI Agent 提供實作與檢查能力，但需求決策、授權界線、風險接受與最終合併仍由人類負責。
-
-## 已知限制
-
-- 行情完全是離線模擬資料，沒有連接券商、交易所或真實行情來源，也不構成投資建議。
-- 訂單、行情與語言選擇都沒有持久化；重新啟動後資料會重設，語言回到英文。
-- 沒有登入、帳戶、真實送單、真實成交、持倉、損益或訂單歷史。
-
-## Future Work
-
-- 抽換成真實行情 provider，並在網路失敗時明確切換至模擬行情。
-- 加入可控制的成交、部分成交與拒絕模擬。
-- 加入持倉、損益與訂單歷史，同時保留 Core 與 WPF 的分層。
-
-## Screenshots
-
-Repository 目前沒有可確認的真實畫面截圖，因此本文件不放置圖片或占位連結。未來可由使用者實際啟動程式後，各加入一張 English、繁體中文與日本語畫面截圖。
+TradingPractice is an offline .NET Framework 4.8 WPF trading practice app. It includes validated order entry, CSV market replay, a real 10-share order that fills 4 shares and cancels 6, three interactive tutorial scenarios, full practice restart with session isolation, and runtime Traditional Chinese, English, and Japanese localization. The repository documents an AI Agent workflow with failing tests, minimal fixes, full verification, read-only review, and human acceptance. It does not connect to live trading services.
